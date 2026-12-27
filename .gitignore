@@ -1,0 +1,40 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+TestResults/
+*.binlog
+coverage*.xml
+
+# IDE
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+*.user
+*.suo
+*.DotSettings.user
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Local.json
+*.pfx
+*.pem
+.claude/settings.local.json
+
+# Client files, uploads and database dumps: never commit
+/client-files/
+/uploads/
+*.bak
+*.dump
+*.xlsx
+*.docx
+
+# OS
+.DS_Store
+Thumbs.db

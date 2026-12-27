@@ -1,0 +1,53 @@
+# Project rules
+
+Sports club management system for Ain Misr Academy. Two developers, Sara and Marwan, each work with Claude in separate sessions. Sessions do not share memory, so anything both need must be in this repo or in ClickUp.
+
+Read `docs/client-requirements.md` before working on a feature. Section 13 has the client's decisions, section 14 what is still open.
+
+## Stack
+- ASP.NET Core with Blazor (C# for backend and frontend), current LTS version of .NET
+- PostgreSQL with EF Core migrations
+- xUnit for tests
+
+The solution is created in SC-03. Agree any stack change with both developers before that.
+
+## Planned structure
+- `src/SportsClub.Web`: Blazor pages and components
+- `src/SportsClub.Application`: use cases and permission checks
+- `src/SportsClub.Domain`: entities and business rules, no database or web code
+- `src/SportsClub.Infrastructure`: EF Core, file storage, exports
+- `tests/`: test projects
+
+Inside each project, group code by module (Players, Programs, Payments, Payroll) so new modules can be added without changing existing ones.
+
+## Workflow
+1. One ClickUp task per branch and per Claude session. Before starting, set the task to "In progress" in ClickUp and check nobody else has it.
+2. Start from the latest `main`. Branch name: task ID plus short name, for example `SC-09-players`.
+3. Commit messages start with the task ID: `SC-09 Add player search`.
+4. Open a pull request into `main`; the other developer reviews it. Do not push directly to `main`.
+5. A task is done when every "Done when" point in ClickUp is met and tests pass.
+6. Database migrations: only one open branch at a time may add a migration. Tell the other developer first.
+7. Tasks in ClickUp list 4 need client approval and price before any code is written.
+
+ClickUp allows about 100 connector calls a day on the current plan. Change task status by hand, and avoid reading the whole board.
+
+## Business rules that must not be broken
+- **Branches:** every operational record belongs to a branch. Always filter by the user's branches on the server. Only the general manager sees all.
+- **Permissions:** check on the server for every action. Hiding a button is not enough.
+- **Settings, not constants:** any rule with a specific number (fees, limits, percentages, days) is an admin-editable setting. Never hardcode it. Store the value used on each record.
+- **Money:** use `decimal`, never `double` or `float`. Currency is EGP.
+- **Payments:** paid in full, no partial payment. Never edit or delete a payment; record a correction.
+- **Closed payroll months never change.**
+- **Audit log:** record user, time, branch, old value and new value for every financial operation and every add, edit and delete.
+- **Deleting** a player or employee keeps their financial and attendance history.
+
+## Interface
+- Arabic, right to left. Code, comments and commit messages in English.
+- Must work on computer, tablet and phone.
+- Dates and times shown in Cairo time; stored in UTC.
+
+## Privacy
+The system holds children's health details, national IDs and ID card images.
+- Never commit client files, payroll photos, real names, national IDs, phone numbers or database dumps. Use made-up data in tests and examples.
+- Never commit passwords, connection strings or keys. Use user secrets locally and environment variables on the server.
+- Do not write personal data to application logs.
