@@ -5,20 +5,24 @@ Sports club management system for Ain Misr Academy. Two developers, Sara and Mar
 Read `docs/client-requirements.md` before working on a feature. Section 13 has the client's decisions, section 14 what is still open.
 
 ## Stack
-- ASP.NET Core with Blazor (C# for backend and frontend), current LTS version of .NET
+- ASP.NET Core with Blazor (C# for backend and frontend), on .NET 10 (LTS)
 - PostgreSQL with EF Core migrations
 - xUnit for tests
 
-The solution is created in SC-03. Agree any stack change with both developers before that.
+Agree any stack change with both developers first. Package versions live in `Directory.Packages.props`.
 
-## Planned structure
+## Structure
 - `src/SportsClub.Web`: Blazor pages and components
 - `src/SportsClub.Application`: use cases and permission checks
 - `src/SportsClub.Domain`: entities and business rules, no database or web code
 - `src/SportsClub.Infrastructure`: EF Core, file storage, exports
-- `tests/`: test projects
+- `tests/SportsClub.UnitTests`: rules and project dependency checks
+- `tests/SportsClub.IntegrationTests`: the running application on a real PostgreSQL
 
 Inside each project, group code by module (Players, Programs, Payments, Payroll) so new modules can be added without changing existing ones.
+
+## Commands
+Setup, run and test instructions are in `README.md`. Before pushing: `dotnet format`, `dotnet build`, `dotnet test`. Warnings are errors.
 
 ## Workflow
 1. One ClickUp task per branch and per Claude session. Before starting, set the task to "In progress" in ClickUp and check nobody else has it.
