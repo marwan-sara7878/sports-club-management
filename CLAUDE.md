@@ -37,7 +37,7 @@ Setup, run and test instructions are in `README.md`. Before pushing: `dotnet for
 1. One ClickUp task per branch and per Claude session. Before starting, set the task to "In progress" in ClickUp and check nobody else has it.
 2. Start from the latest `main`. Branch name: task ID plus short name, for example `SC-09-players`.
 3. Commit messages start with the task ID: `SC-09 Add player search`.
-4. Open a pull request into `main`; the other developer reviews it. Do not push directly to `main`.
+4. Open a pull request into `main`; either developer may merge it without waiting for the other's review. Do not push directly to `main`.
 5. A task is done when every "Done when" point in ClickUp is met and tests pass.
 6. Database migrations: only one open branch at a time may add a migration. Tell the other developer first.
 7. Tasks in ClickUp list 4 need client approval and price before any code is written.
