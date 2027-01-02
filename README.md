@@ -51,7 +51,80 @@ dotnet test
 Before pushing, run `dotnet format`. CI rejects unformatted code.
 
 ## Add a module
-Create a folder with the module's name in each project that needs it, for example `Players`. Database configuration classes (`IEntityTypeConfiguration`) in `SportsClub.Infrastructure` are found automatically. Then add a migration:
+Create a folder with the module's name in each project that needs it, for example `Players`. Handlers, validators and database configuration classes (`IEntityTypeConfiguration`) are found automatically, so nothing needs registering for them. Persistence interfaces are the exception: register each implementation in `AddInfrastructure`.
+
+### Commands and queries
+Pages never call the database. They send a command (changes data) or a query (reads data) with `ISender`, and get back a `Result` or `Result<T>`.
+
+| What | Where |
+|---|---|
+| Command, its validator and handler | `SportsClub.Application` |
+| Persistence interfaces used by command handlers | `SportsClub.Application`, implemented in `SportsClub.Infrastructure` |
+| Query and the record it returns | `SportsClub.Application` |
+| Query handler: an `AsNoTracking` projection | `SportsClub.Infrastructure` |
+
+The names below are examples only.
+
+A command, in Application:
+
+```csharp
+public sealed record AddPlayer(string Name) : ICommand<int>;
+
+public sealed class AddPlayerValidator : IValidator<AddPlayer>
+{
+    public IEnumerable<string> Validate(AddPlayer command)
+    {
+        if (string.IsNullOrWhiteSpace(command.Name))
+        {
+            yield return "اسم اللاعب مطلوب.";
+        }
+    }
+}
+
+public sealed class AddPlayerHandler(IPlayerRepository players, IUnitOfWork unitOfWork)
+    : ICommandHandler<AddPlayer, int>
+{
+    public async Task<Result<int>> Handle(AddPlayer command, CancellationToken cancellationToken)
+    {
+        var player = new Player(command.Name);
+        players.Add(player);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return player.Id;
+    }
+}
+```
+
+A query, with its record in Application and its handler in Infrastructure:
+
+```csharp
+public sealed record GetPlayers : IQuery<PlayerRow[]>;
+
+public sealed record PlayerRow(int Id, string Name);
+```
+
+```csharp
+internal sealed class GetPlayersHandler(AppDbContext db) : IQueryHandler<GetPlayers, PlayerRow[]>
+{
+    public async Task<Result<PlayerRow[]>> Handle(GetPlayers query, CancellationToken cancellationToken) =>
+        await db.Set<Player>()
+            .AsNoTracking()
+            .Select(player => new PlayerRow(player.Id, player.Name))
+            .ToArrayAsync(cancellationToken);
+}
+```
+
+`Result<T>` converts from a value or an `Error` automatically, but C# does not do that when `T` is an interface. There, write `Result<IReadOnlyList<PlayerRow>>.Success(rows)` instead.
+
+In a page: `var result = await Sender.Send(new AddPlayer(name));`, then check `result.IsSuccess` and show `result.Error.Message` if it failed.
+
+### Pipeline behaviors
+Every request passes through logging, then validation, then its handler. Logging records the request name, duration, outcome and error code, never the contents. Add permission, branch and audit steps as `IPipelineBehavior<,>` classes, registered in `AddApplication` in the order they must run.
+
+### Each request has its own scope
+`ISender` handles every request in a new DI scope, so each one gets its own short-lived `DbContext`. Because of this, **services that belong to the Blazor circuit, such as `AuthenticationStateProvider`, are not visible in handlers or behaviors**. The login task must pass the current user into that new scope explicitly, in `Sender`. Until then no handler knows who the user is.
+
+### Migrations
+If the module adds or changes tables, add a migration:
 
 ```bash
 dotnet ef migrations add NAME -p src/SportsClub.Infrastructure -s src/SportsClub.Web -o Persistence/Migrations

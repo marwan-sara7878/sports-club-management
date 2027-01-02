@@ -19,7 +19,16 @@ Agree any stack change with both developers first. Package versions live in `Dir
 - `tests/SportsClub.UnitTests`: rules and project dependency checks
 - `tests/SportsClub.IntegrationTests`: the running application on a real PostgreSQL
 
-Inside each project, group code by module (Players, Programs, Payments, Payroll) so new modules can be added without changing existing ones.
+Inside each project, group code by module (Players, Programs, Payments, Payroll) so new modules can be added without changing existing ones. Shared building blocks are in `Common` folders.
+
+### CQRS
+Details and examples are in `README.md`, "Add a module". `ConventionTests` enforces the placement rules.
+- Pages send commands and queries with `ISender`. All handlers return `Result` or `Result<T>`.
+- Commands, their validators and handlers live in Application and use persistence interfaces plus `IUnitOfWork`. Application does not reference EF Core.
+- Query records live in Application; their handlers live in Infrastructure as `AsNoTracking` projections.
+- Checks that apply to every request (permissions, branches, audit) are pipeline behaviors.
+- Each request runs in a new DI scope. Circuit services such as `AuthenticationStateProvider` are not visible in handlers; the login task must pass the current user into the scope explicitly.
+- No MediatR or FluentValidation: the dispatcher and validator interface are our own.
 
 ## Commands
 Setup, run and test instructions are in `README.md`. Before pushing: `dotnet format`, `dotnet build`, `dotnet test`. Warnings are errors.
