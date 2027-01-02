@@ -18,5 +18,6 @@ public class ArchitectureTests
             .Where(name => name.StartsWith("SportsClub.") && !allowedProjects.Contains(name)
                 || name.StartsWith("Microsoft.EntityFrameworkCore")
                 || name.StartsWith("Microsoft.AspNetCore")
-                || name.StartsWith("Npgsql"))];
+                || name.StartsWith("Microsoft.Data.SqlClient")
+                || name.StartsWith("System.Data.SqlClient"))];
 }

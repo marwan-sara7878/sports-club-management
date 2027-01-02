@@ -22,9 +22,9 @@ public static class DependencyInjection
 
         // A Blazor Server page stays open for a long time, so a context lives for one operation only. The factory also
         // registers AppDbContext as scoped, and ISender gives each command or query its own scope.
-        services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(
+        services.AddDbContextFactory<AppDbContext>(options => options.UseSqlServer(
             connectionString,
-            npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", AppDbContext.Schema)));
+            sqlServer => sqlServer.MigrationsHistoryTable("__ef_migrations_history", AppDbContext.Schema)));
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddHandlersAndValidators(typeof(DependencyInjection).Assembly);

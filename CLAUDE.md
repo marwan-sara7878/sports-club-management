@@ -6,7 +6,7 @@ Read `docs/client-requirements.md` before working on a feature. Section 13 has t
 
 ## Stack
 - ASP.NET Core with Blazor (C# for backend and frontend), on .NET 11 (STS, supported until 14 November 2028)
-- PostgreSQL with EF Core migrations
+- Microsoft SQL Server (2025 container locally and in CI) with EF Core migrations
 - xUnit for tests
 
 Agree any stack change with both developers first. Package versions live in `Directory.Packages.props`.
@@ -17,7 +17,7 @@ Agree any stack change with both developers first. Package versions live in `Dir
 - `src/SportsClub.Domain`: entities and business rules, no database or web code
 - `src/SportsClub.Infrastructure`: EF Core, file storage, exports
 - `tests/SportsClub.UnitTests`: rules and project dependency checks
-- `tests/SportsClub.IntegrationTests`: the running application on a real PostgreSQL
+- `tests/SportsClub.IntegrationTests`: the running application on a real SQL Server
 
 Inside each project, group code by module (Players, Programs, Payments, Payroll) so new modules can be added without changing existing ones. Shared building blocks are in `Common` folders.
 
@@ -48,7 +48,8 @@ ClickUp allows about 100 connector calls a day on the current plan. Change task 
 - **Branches:** every operational record belongs to a branch. Always filter by the user's branches on the server. Only the general manager sees all.
 - **Permissions:** check on the server for every action. Hiding a button is not enough.
 - **Settings, not constants:** any rule with a specific number (fees, limits, percentages, days) is an admin-editable setting. Never hardcode it. Store the value used on each record.
-- **Money:** use `decimal`, never `double` or `float`. Currency is EGP.
+- **Money:** use `decimal` with explicit precision, never `double` or `float`. Currency is EGP.
+- **Arabic text:** stored as Unicode (`nvarchar`). Never map a string to `varchar`.
 - **Payments:** paid in full, no partial payment. Never edit or delete a payment; record a correction.
 - **Closed payroll months never change.**
 - **Audit log:** record user, time, branch, old value and new value for every financial operation and every add, edit and delete.

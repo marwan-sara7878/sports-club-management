@@ -33,7 +33,7 @@ public class SystemStatusTests(AppFixture app) : IClassFixture<AppFixture>
     {
         // Nothing listens on port 1.
         await using var broken = app.WithWebHostBuilder(builder => builder.UseSetting(
-            "ConnectionStrings:Database", "Host=localhost;Port=1;Database=none;Username=none;Timeout=2"));
+            "ConnectionStrings:Database", "Server=tcp:localhost,1;Database=none;User ID=none;Connect Timeout=2"));
 
         var html = await broken.CreateClient().GetStringAsync("/");
 

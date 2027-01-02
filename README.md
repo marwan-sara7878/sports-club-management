@@ -13,16 +13,16 @@ Internal system for Ain Misr Academy (أكاديمية عين مصر), used by c
 4. Extra scope, built only after the client approves it and its price
 
 ## Run it locally
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and Docker Desktop, or your own PostgreSQL.
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and Docker Desktop, or your own SQL Server 2022 or later. The container image is built for x64 processors.
 
-1. Copy `.env.example` to `.env` and set a password. Git ignores `.env`.
+1. Copy `.env.example` to `.env` and set a strong password (the rules are in the file). Git ignores `.env`.
 2. Start the database:
    ```bash
    docker compose up -d
    ```
 3. Save the connection string outside the repository, with the same password:
    ```bash
-   dotnet user-secrets set "ConnectionStrings:Database" "Host=localhost;Database=sportsclub;Username=sportsclub;Password=YOUR_PASSWORD" --project src/SportsClub.Web
+   dotnet user-secrets set "ConnectionStrings:Database" "Server=localhost,1433;Database=sportsclub;User ID=sa;Password=YOUR_PASSWORD;TrustServerCertificate=True" --project src/SportsClub.Web
    ```
 4. Install the database tool and create the tables. Run the second command again whenever you pull a new migration:
    ```bash
@@ -38,11 +38,16 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and Docker Des
 
 `/health` shows `Healthy` when the application can reach the database.
 
+`TrustServerCertificate=True` accepts the container's self-signed certificate. Use it only on your own computer.
+
+### SQL Server editions
+The container runs the Developer edition, which is licensed for **development and testing only**. Production needs SQL Server Express (free, with size and resource limits) or a paid edition.
+
 ## Run the tests
 The integration tests create their own temporary database and delete it afterwards. Tell them which server to use with the `SPORTSCLUB_TEST_DB` environment variable:
 
-- PowerShell: `$env:SPORTSCLUB_TEST_DB = "Host=localhost;Username=sportsclub;Password=YOUR_PASSWORD"`
-- Bash: `export SPORTSCLUB_TEST_DB="Host=localhost;Username=sportsclub;Password=YOUR_PASSWORD"`
+- PowerShell: `$env:SPORTSCLUB_TEST_DB = "Server=localhost,1433;User ID=sa;Password=YOUR_PASSWORD;TrustServerCertificate=True"`
+- Bash: `export SPORTSCLUB_TEST_DB="Server=localhost,1433;User ID=sa;Password=YOUR_PASSWORD;TrustServerCertificate=True"`
 
 ```bash
 dotnet test
@@ -122,6 +127,10 @@ Every request passes through logging, then validation, then its handler. Logging
 
 ### Each request has its own scope
 `ISender` handles every request in a new DI scope, so each one gets its own short-lived `DbContext`. Because of this, **services that belong to the Blazor circuit, such as `AuthenticationStateProvider`, are not visible in handlers or behaviors**. The login task must pass the current user into that new scope explicitly, in `Sender`. Until then no handler knows who the user is.
+
+### Database conventions
+- **Text is Unicode.** Arabic must be stored in `nvarchar` columns. That is EF Core's default for `string`, so never map one to `varchar` or call `IsUnicode(false)`. In hand-written SQL, prefix text literals with `N`.
+- **Money is `decimal` with explicit precision**, for example `builder.Property(payment => payment.Amount).HasPrecision(18, 2)`.
 
 ### Migrations
 If the module adds or changes tables, add a migration:
