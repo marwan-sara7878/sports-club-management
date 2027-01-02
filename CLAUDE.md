@@ -27,8 +27,14 @@ Details and examples are in `README.md`, "Add a module". `ConventionTests` enfor
 - Commands, their validators and handlers live in Application and use persistence interfaces plus `IUnitOfWork`. Application does not reference EF Core.
 - Query records live in Application; their handlers live in Infrastructure as `AsNoTracking` projections.
 - Checks that apply to every request (permissions, branches, audit) are pipeline behaviors.
-- Each request runs in a new DI scope. Circuit services such as `AuthenticationStateProvider` are not visible in handlers; the login task must pass the current user into the scope explicitly.
+- Each request runs in a new DI scope. Circuit services such as `AuthenticationStateProvider` are not visible in handlers; `Sender` copies the signed-in user into the scope, and handlers use `ICurrentUser`.
 - No MediatR or FluentValidation: the dispatcher and validator interface are our own.
+
+### Sign-in and permissions
+- ASP.NET Core Identity, cookie sign-in. Identity types stay in Infrastructure; Application sees `ICurrentUser`, `IUserAccounts` and `ISignInService`.
+- Every command and query declares `[RequiresPermission(...)]`, `[AnySignedInUser]` or `[AnonymousRequest]`. An undeclared request is denied.
+- A new module adds its permissions in `Application/Common/Security` (`Permissions`, and role defaults in `Roles`). Details are in `README.md`, "Who may run it".
+- Pages need sign-in by default. Never log user names, passwords or other personal data.
 
 ## Commands
 Setup, run and test instructions are in `README.md`. Before pushing: `dotnet format`, `dotnet build`, `dotnet test`. Warnings are errors.
