@@ -1,5 +1,6 @@
 using System.Reflection;
 using SportsClub.Application.Common.Messaging;
+using SportsClub.Application.Common.Security;
 using SportsClub.Application.Common.Validation;
 
 namespace SportsClub.UnitTests;
@@ -46,6 +47,18 @@ public class ConventionTests
 
         Assert.All(handlers, pair => Assert.Equal(
             IsCommand(pair.Request) ? Application : Infrastructure, pair.Handler.Assembly));
+    }
+
+    [Fact]
+    public void Every_command_and_query_declares_who_may_run_it()
+    {
+        Assert.All(Requests, request => Assert.True(
+            request.GetCustomAttributes<RequestAccessAttribute>(inherit: false).Count() == 1,
+            $"{request.Name} needs exactly one of [RequiresPermission], [AnySignedInUser] or [AnonymousRequest]."));
+
+        var required = Requests.SelectMany(request => request.GetCustomAttributes<RequiresPermissionAttribute>());
+        Assert.All(required, attribute => Assert.True(
+            Permissions.Exists(attribute.Permission), $"{attribute.Permission} is not in Permissions.All."));
     }
 
     [Fact]

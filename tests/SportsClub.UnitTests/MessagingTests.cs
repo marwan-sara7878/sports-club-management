@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SportsClub.Application;
 using SportsClub.Application.Common.Messaging;
+using SportsClub.Application.Common.Security;
 using SportsClub.Application.Common.Validation;
 using SportsClub.Domain.Common;
 
@@ -180,6 +181,7 @@ public class MessagingTests
         public void Dispose() => Disposed = true;
     }
 
+    [AnonymousRequest]
     private sealed record Rename(string Name) : ICommand;
 
     private sealed class RenameHandler(Journal journal) : ICommandHandler<Rename>
@@ -201,6 +203,7 @@ public class MessagingTests
         public IEnumerable<string> Validate(Rename request) => request.Name.Length < 2 ? ["الاسم قصير."] : [];
     }
 
+    [AnonymousRequest]
     private sealed record Double(int Number) : ICommand<int>;
 
     private sealed class DoubleHandler : ICommandHandler<Double, int>
@@ -214,6 +217,7 @@ public class MessagingTests
         public IEnumerable<string> Validate(Double request) => request.Number < 0 ? ["الرقم سالب."] : [];
     }
 
+    [AnonymousRequest]
     private sealed record GetScopeMarker : IQuery<ScopeMarker>;
 
     private sealed class GetScopeMarkerHandler(ScopeMarker marker) : IQueryHandler<GetScopeMarker, ScopeMarker>
@@ -222,8 +226,10 @@ public class MessagingTests
             Task.FromResult<Result<ScopeMarker>>(marker);
     }
 
+    [AnonymousRequest]
     private sealed record Orphan : ICommand;
 
+    [AnonymousRequest]
     private sealed record Explode : ICommand;
 
     private sealed class ExplodeHandler : ICommandHandler<Explode>
