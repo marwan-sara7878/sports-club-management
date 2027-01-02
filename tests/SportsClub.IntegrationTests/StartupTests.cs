@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using SportsClub.Application.Common.Security;
 
 namespace SportsClub.IntegrationTests;
 
@@ -27,10 +28,21 @@ public class StartupTests(AppFixture app) : IClassFixture<AppFixture>
     [Fact]
     public async Task Start_page_is_arabic_and_right_to_left()
     {
-        var html = await app.CreateClient().GetStringAsync("/");
+        var browser = await app.SignedInBrowserAsync(await app.CreateUserAsync(Roles.Coach));
+
+        var html = await browser.GetStringAsync("/");
 
         Assert.Contains("<html lang=\"ar\" dir=\"rtl\">", html);
-        Assert.Contains("أكاديمية عين مصر", WebUtility.HtmlDecode(html));
+        Assert.Contains("أكاديمية عين مصر الرياضية", WebUtility.HtmlDecode(html));
+    }
+
+    [Fact]
+    public async Task Sign_in_page_is_arabic_and_right_to_left()
+    {
+        var html = await app.CreateClient().GetStringAsync("/login");
+
+        Assert.Contains("<html lang=\"ar\" dir=\"rtl\">", html);
+        Assert.Contains("تسجيل الدخول", WebUtility.HtmlDecode(html));
     }
 
     [Fact]

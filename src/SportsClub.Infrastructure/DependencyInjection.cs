@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SportsClub.Application;
 using SportsClub.Application.Common.Persistence;
+using SportsClub.Infrastructure.Identity;
 using SportsClub.Infrastructure.Persistence;
 
 namespace SportsClub.Infrastructure;
@@ -28,6 +29,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddHandlersAndValidators(typeof(DependencyInjection).Assembly);
+        services.AddClubIdentity(configuration);
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 

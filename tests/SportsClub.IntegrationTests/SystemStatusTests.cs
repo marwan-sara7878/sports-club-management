@@ -1,4 +1,11 @@
 using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SportsClub.Application.Common.Security;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using SportsClub.Application.Common.Messaging;
@@ -23,7 +30,9 @@ public class SystemStatusTests(AppFixture app) : IClassFixture<AppFixture>
     [Fact]
     public async Task Start_page_shows_that_the_database_is_connected()
     {
-        var html = await app.CreateClient().GetStringAsync("/");
+        var browser = await app.SignedInBrowserAsync(await app.CreateUserAsync(Roles.Coach));
+
+        var html = await browser.GetStringAsync("/");
 
         Assert.Contains("قاعدة البيانات متصلة", WebUtility.HtmlDecode(html));
     }
@@ -32,8 +41,15 @@ public class SystemStatusTests(AppFixture app) : IClassFixture<AppFixture>
     public async Task Start_page_shows_that_the_database_cannot_be_reached()
     {
         // Nothing listens on port 1.
-        await using var broken = app.WithWebHostBuilder(builder => builder.UseSetting(
-            "ConnectionStrings:Database", "Server=tcp:localhost,1;Database=none;User ID=none;Connect Timeout=2"));
+        // Checking a real sign-in needs the database, so this page request is signed in without it.
+        await using var broken = app.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting(
+                "ConnectionStrings:Database", "Server=tcp:localhost,1;Database=none;User ID=none;Connect Timeout=2");
+            builder.ConfigureTestServices(services => services
+                .AddAuthentication(options => options.DefaultAuthenticateScheme = SignedInWithoutDatabase.Scheme)
+                .AddScheme<AuthenticationSchemeOptions, SignedInWithoutDatabase>(SignedInWithoutDatabase.Scheme, null));
+        });
 
         var html = await broken.CreateClient().GetStringAsync("/");
 
@@ -49,5 +65,18 @@ public class SystemStatusTests(AppFixture app) : IClassFixture<AppFixture>
 
         Assert.Same(context, first.ServiceProvider.GetRequiredService<IUnitOfWork>());
         Assert.NotSame(context, second.ServiceProvider.GetRequiredService<IUnitOfWork>());
+    }
+
+    private sealed class SignedInWithoutDatabase(
+        IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        public new const string Scheme = "SignedInWithoutDatabase";
+
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "test")], Scheme));
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(user, Scheme)));
+        }
     }
 }

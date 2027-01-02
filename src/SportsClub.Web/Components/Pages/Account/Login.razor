@@ -1,0 +1,70 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Http.HttpResults
+@using SportsClub.Application.Account
+@inject ISender Sender
+@inject NavigationManager Navigation
+
+<PageTitle>تسجيل الدخول</PageTitle>
+
+<div class="start-page">
+    <h1>تسجيل الدخول</h1>
+
+    @if (error is not null)
+    {
+        <p class="status status-error" role="alert">@error</p>
+    }
+
+    <EditForm Model="Input" FormName="login" OnSubmit="SignInAsync" class="form">
+        <label for="user-name">اسم المستخدم</label>
+        <InputText id="user-name" @bind-Value="Input!.UserName" dir="ltr" autocomplete="username"
+                   autocapitalize="none" />
+
+        <label for="password">كلمة المرور</label>
+        <InputText id="password" type="password" @bind-Value="Input!.Password" dir="ltr"
+                   autocomplete="current-password" />
+
+        <button type="submit" class="button">دخول</button>
+    </EditForm>
+</div>
+
+@code {
+    private string? error;
+
+    [SupplyParameterFromForm]
+    private LoginInput? Input { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task SignInAsync()
+    {
+        var result = await Sender.Send(new SignInCommand(Input!.UserName ?? "", Input.Password ?? ""));
+
+        // Never send the password back in the page.
+        Input.Password = "";
+
+        if (result.IsFailure)
+        {
+            error = result.Error.Message;
+            return;
+        }
+
+        // Only an address inside this application, so a link cannot send the user elsewhere after signing in.
+        var target = result.Value.MustChangePassword ? "/account/password"
+            : RedirectHttpResult.IsLocalUrl(ReturnUrl) ? ReturnUrl!
+            : "/";
+
+        Navigation.NavigateTo(target);
+    }
+
+    private sealed class LoginInput
+    {
+        public string? UserName { get; set; }
+
+        public string? Password { get; set; }
+    }
+}

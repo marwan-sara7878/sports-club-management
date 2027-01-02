@@ -79,3 +79,113 @@ h1:focus {
 .blazor-error-boundary::after {
     content: "حدث خطأ.";
 }
+
+.app-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+}
+
+.app-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+}
+
+.app-nav form {
+    margin: 0;
+}
+
+.app-nav a,
+.link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+}
+
+.link-button {
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-decoration: underline;
+    background: none;
+    cursor: pointer;
+}
+
+.page {
+    max-width: 40rem;
+    margin-inline: auto;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+/* 16px or more keeps phones from zooming in when a field gets focus. */
+.form input,
+.form select,
+.button {
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    font: inherit;
+    border: 1px solid #8a8f98;
+    border-radius: 0.375rem;
+}
+
+.form input,
+.form select {
+    width: 100%;
+    margin-block-end: 0.5rem;
+    background: #fff;
+}
+
+.button {
+    color: #fff;
+    background: #14365c;
+    border-color: #14365c;
+    cursor: pointer;
+}
+
+.button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.cards {
+    padding: 0;
+    list-style: none;
+}
+
+.cards li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0;
+    border-block-end: 1px solid #dde0e5;
+}
+
+.cards a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+}
+
+.temporary-password {
+    font-size: 1.2rem;
+    user-select: all;
+}

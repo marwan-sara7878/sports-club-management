@@ -1,7 +1,9 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SportsClub.Application.Common.Behaviors;
 using SportsClub.Application.Common.Messaging;
+using SportsClub.Application.Common.Security;
 using SportsClub.Application.Common.Validation;
 
 namespace SportsClub.Application;
@@ -12,8 +14,17 @@ public static class DependencyInjection
     {
         services.AddScoped<ISender, Sender>();
 
-        // Order matters: the first behavior is the outermost. Permission, branch and audit behaviors go here.
+        services.AddScoped<RequestUser>();
+        services.AddScoped<CurrentUser>();
+        services.AddScoped<ICurrentUser>(provider => provider.GetRequiredService<CurrentUser>());
+
+        // Without a host that knows who is calling, everyone is anonymous and nobody has access.
+        services.TryAddScoped<IAuthenticatedUserSource, NoAuthenticatedUser>();
+        services.TryAddScoped<IUserAccessReader, NoUserAccessReader>();
+
+        // Order matters: the first behavior is the outermost. Branch and audit behaviors go after authorization.
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
         return services.AddHandlersAndValidators(typeof(DependencyInjection).Assembly);

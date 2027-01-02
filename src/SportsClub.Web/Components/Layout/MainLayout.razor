@@ -1,7 +1,29 @@
 @inherits LayoutComponentBase
+@using SportsClub.Application.Account
+@inject ISender Sender
+@inject ILogger<MainLayout> Logger
 
 <header class="app-header">
     <a href="/">أكاديمية عين مصر</a>
+
+    <AuthorizeView>
+        <nav class="app-nav" aria-label="القائمة">
+            @if (profile is not null)
+            {
+                <span class="app-user">@profile.DisplayName (@profile.RoleLabel)</span>
+                @if (profile.Permissions.Contains(Permissions.ManageUsers))
+                {
+                    <a href="/users">المستخدمون</a>
+                }
+            }
+            <a href="/account/password">كلمة المرور</a>
+            <form method="post" action="/logout">
+                <AntiforgeryToken />
+                <input type="hidden" name="_handler" value="logout" />
+                <button type="submit" class="link-button">تسجيل الخروج</button>
+            </form>
+        </nav>
+    </AuthorizeView>
 </header>
 
 <main class="app-main">
@@ -13,3 +35,30 @@
     <a href="." class="reload">إعادة التحميل</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private MyProfile? profile;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> State { get; set; } = default!;
+
+    // Runs again on every page change, so the menu follows a change of permissions.
+    protected override async Task OnParametersSetAsync()
+    {
+        if ((await State).User.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await Sender.Send(new GetMyProfileQuery());
+            profile = result.IsSuccess ? result.Value : null;
+        }
+        catch (Exception exception)
+        {
+            // The page itself still works without the name and menu, for example to say the database is down.
+            Logger.LogWarning("Could not load the menu ({ErrorType})", exception.GetType().Name);
+        }
+    }
+}

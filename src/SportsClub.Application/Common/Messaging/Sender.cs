@@ -1,14 +1,17 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
+using SportsClub.Application.Common.Security;
 using SportsClub.Domain.Common;
 
 namespace SportsClub.Application.Common.Messaging;
 
 /// <summary>
 /// Handles each request in its own DI scope. A Blazor Server circuit keeps one scope for as long as the page is
-/// open, which is too long for a DbContext. Services that belong to the circuit are therefore not visible to handlers.
+/// open, which is too long for a DbContext. Services that belong to the circuit are therefore not visible to handlers, so
+/// the signed-in user is copied into the new scope here.
 /// </summary>
-internal sealed class Sender(IServiceScopeFactory scopeFactory) : ISender
+internal sealed class Sender(
+    IServiceScopeFactory scopeFactory, IAuthenticatedUserSource userSource, RequestUser callingUser) : ISender
 {
     // One invoker per request type. The runtime request type is only known here, the handler needs it as a generic.
     private static readonly ConcurrentDictionary<(Type Request, Type Result), object> Invokers = new();
@@ -22,7 +25,11 @@ internal sealed class Sender(IServiceScopeFactory scopeFactory) : ISender
             (request.GetType(), typeof(TResult)),
             static key => Activator.CreateInstance(typeof(Invoker<,>).MakeGenericType(key.Request, key.Result))!);
 
+        // A handler that sends another request is already in a scope that knows the user.
+        var user = callingUser.User ?? await userSource.GetAsync();
+
         await using var scope = scopeFactory.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<RequestUser>().User = user;
         return await invoker.Invoke(request, scope.ServiceProvider, cancellationToken);
     }
 

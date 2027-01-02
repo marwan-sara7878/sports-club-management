@@ -1,0 +1,24 @@
+@page "/logout"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using SportsClub.Application.Account
+@inject ISender Sender
+@inject NavigationManager Navigation
+
+<PageTitle>تسجيل الخروج</PageTitle>
+
+<div class="start-page">
+    <h1>تسجيل الخروج</h1>
+    <form method="post" @formname="logout" @onsubmit="SignOutAsync" class="form">
+        <AntiforgeryToken />
+        <button type="submit" class="button">تأكيد تسجيل الخروج</button>
+    </form>
+</div>
+
+@code {
+    private async Task SignOutAsync()
+    {
+        await Sender.Send(new SignOutCommand());
+        Navigation.NavigateTo("/login");
+    }
+}

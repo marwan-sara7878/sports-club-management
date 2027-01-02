@@ -1,0 +1,116 @@
+@page "/users"
+@using SportsClub.Application.Users
+@inject ISender Sender
+
+<PageTitle>المستخدمون</PageTitle>
+
+<div class="page">
+    <h1>المستخدمون</h1>
+
+    @if (loadError is not null)
+    {
+        <p class="status status-error" role="alert">@loadError</p>
+    }
+    else if (users is null)
+    {
+        <p class="status">جارٍ التحميل...</p>
+    }
+    else
+    {
+        <section>
+            <h2>حساب جديد</h2>
+
+            @if (error is not null)
+            {
+                <p class="status status-error" role="alert">@error</p>
+            }
+            @if (created is not null)
+            {
+                <TemporaryPassword UserName="@createdName" Password="@created.TemporaryPassword" />
+            }
+
+            <EditForm Model="input" OnSubmit="CreateAsync" class="form">
+                <label for="display-name">الاسم</label>
+                <InputText id="display-name" @bind-Value="input.DisplayName" autocomplete="off" />
+
+                <label for="user-name">اسم المستخدم (بالإنجليزية)</label>
+                <InputText id="user-name" @bind-Value="input.UserName" dir="ltr" autocomplete="off"
+                           autocapitalize="none" />
+
+                <label for="role">الدور</label>
+                <InputSelect id="role" @bind-Value="input.Role">
+                    <option value="">اختر الدور</option>
+                    @foreach (var role in Roles.All)
+                    {
+                        <option value="@role.Name">@role.Label</option>
+                    }
+                </InputSelect>
+
+                <button type="submit" class="button" disabled="@(busy || !RendererInfo.IsInteractive)">
+                    إنشاء الحساب
+                </button>
+            </EditForm>
+        </section>
+
+        <section>
+            <h2>الحسابات</h2>
+            <ul class="cards">
+                @foreach (var user in users)
+                {
+                    <li>
+                        <a href="/users/@user.Id">@user.DisplayName</a>
+                        <bdi dir="ltr">@user.UserName</bdi>
+                        <span>@Roles.Find(user.Role)?.Label</span>
+                        <span>@(!user.IsActive ? "موقوف" : user.IsLockedOut ? "مقفل مؤقتًا" : "نشط")</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@code {
+    private readonly NewUser input = new();
+    private UserRow[]? users;
+    private NewUserAccount? created;
+    private string createdName = "";
+    private string? loadError;
+    private string? error;
+    private bool busy;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Sender.Send(new GetUsersQuery());
+        users = result.IsSuccess ? result.Value : null;
+        loadError = result.IsSuccess ? null : result.Error.Message;
+    }
+
+    private async Task CreateAsync()
+    {
+        busy = true;
+        created = null;
+        var result = await Sender.Send(new CreateUserCommand(input.UserName, input.DisplayName, input.Role));
+        error = result.IsSuccess ? null : result.Error.Message;
+
+        if (result.IsSuccess)
+        {
+            created = result.Value;
+            createdName = input.UserName.Trim();
+            input.UserName = input.DisplayName = input.Role = "";
+            await LoadAsync();
+        }
+
+        busy = false;
+    }
+
+    private sealed class NewUser
+    {
+        public string UserName { get; set; } = "";
+
+        public string DisplayName { get; set; } = "";
+
+        public string Role { get; set; } = "";
+    }
+}
