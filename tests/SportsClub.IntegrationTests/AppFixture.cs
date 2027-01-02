@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using SportsClub.Infrastructure.Persistence;
 
 namespace SportsClub.IntegrationTests;
@@ -12,11 +12,11 @@ public sealed class AppFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string ServerVariable = "SPORTSCLUB_TEST_DB";
 
-    private readonly string connectionString = new NpgsqlConnectionStringBuilder(
+    private readonly string connectionString = new SqlConnectionStringBuilder(
         Environment.GetEnvironmentVariable(ServerVariable)
             ?? throw new InvalidOperationException($"Set {ServerVariable}. See 'Run the tests' in README.md."))
     {
-        Database = $"sportsclub_test_{Guid.NewGuid():N}"
+        InitialCatalog = $"sportsclub_test_{Guid.NewGuid():N}"
     }.ConnectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>

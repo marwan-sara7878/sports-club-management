@@ -1,8 +1,38 @@
 @page "/"
+@using SportsClub.Application.Status
+@using SportsClub.Domain.Common
+@inject ISender Sender
 
 <PageTitle>أكاديمية عين مصر</PageTitle>
 
-<main class="start-page">
+<div class="start-page">
     <h1>أكاديمية عين مصر الرياضية</h1>
     <p>نظام إدارة النادي قيد الإنشاء.</p>
-</main>
+
+    <section aria-live="polite">
+        <h2>حالة النظام</h2>
+        @if (status is null)
+        {
+            <p class="status">جارٍ التحقق...</p>
+        }
+        else if (status.IsFailure)
+        {
+            <p class="status status-error">@status.Error.Message</p>
+        }
+        else if (status.Value.DatabaseReachable)
+        {
+            <p class="status status-ok">قاعدة البيانات متصلة.</p>
+        }
+        else
+        {
+            <p class="status status-error">تعذر الاتصال بقاعدة البيانات.</p>
+        }
+    </section>
+</div>
+
+@code {
+    private Result<SystemStatus>? status;
+
+    protected override async Task OnInitializedAsync() =>
+        status = await Sender.Send(new GetSystemStatusQuery());
+}

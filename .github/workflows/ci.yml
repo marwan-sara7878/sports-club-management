@@ -16,27 +16,33 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          # The database exists only while this job runs and is not reachable from outside.
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      # The database exists only while this job runs. Its password is new every time and hidden in the log.
+      - name: Start SQL Server
+        run: |
+          password="Ci1-$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          MSSQL_SA_PASSWORD="$password" docker run -d --name sqlserver \
+            -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD -p 127.0.0.1:1433:1433 \
+            mcr.microsoft.com/mssql/server:2025-latest
+
+          for attempt in $(seq 1 60); do
+            if docker exec -e SQLCMDPASSWORD="$password" sqlserver \
+              /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -b -Q "SELECT 1" > /dev/null 2>&1; then
+              echo "SPORTSCLUB_TEST_DB=Server=localhost,1433;User ID=sa;Password=$password;TrustServerCertificate=True" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs sqlserver
+          echo "SQL Server did not become ready." >&2
+          exit 1
       - run: dotnet restore
       - run: dotnet format --verify-no-changes --no-restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release
-        env:
-          SPORTSCLUB_TEST_DB: Host=localhost;Username=postgres

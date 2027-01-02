@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using SportsClub.Application.Common.Persistence;
 
 namespace SportsClub.Infrastructure.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
 {
     public const string Schema = "club";
 

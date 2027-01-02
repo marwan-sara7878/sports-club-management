@@ -32,6 +32,9 @@ appsettings.Local.json
 /uploads/
 *.bak
 *.dump
+*.bacpac
+*.mdf
+*.ldf
 *.xlsx
 *.docx
 

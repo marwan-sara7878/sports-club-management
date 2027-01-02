@@ -3,14 +3,14 @@
 
 <PageTitle>حدث خطأ</PageTitle>
 
-<main class="start-page">
+<div class="start-page">
     <h1>حدث خطأ</h1>
     <p>تعذر تنفيذ طلبك. حاول مرة أخرى.</p>
     @if (!string.IsNullOrEmpty(RequestId))
     {
         <p>رقم الطلب: <code dir="ltr">@RequestId</code></p>
     }
-</main>
+</div>
 
 @code {
     [CascadingParameter]
