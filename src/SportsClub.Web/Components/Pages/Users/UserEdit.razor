@@ -1,0 +1,177 @@
+@page "/users/{Id}"
+@using SportsClub.Application.Account
+@using SportsClub.Application.Users
+@using SportsClub.Domain.Common
+@inject ISender Sender
+
+<PageTitle>حساب مستخدم</PageTitle>
+
+<div class="page">
+    <p><a href="/users">كل المستخدمين</a></p>
+
+    @if (loadError is not null)
+    {
+        <h1>حساب مستخدم</h1>
+        <p class="status status-error" role="alert">@loadError</p>
+    }
+    else if (user is null)
+    {
+        <h1>حساب مستخدم</h1>
+        <p class="status">جارٍ التحميل...</p>
+    }
+    else
+    {
+        <h1>@user.DisplayName</h1>
+        <p><bdi dir="ltr">@user.UserName</bdi> · @Roles.Find(user.Role)?.Label</p>
+        <p>
+            الحالة: @(user.IsActive ? "نشط" : "موقوف")
+            @if (user.IsLockedOut)
+            {
+                <span>· مقفل مؤقتًا بعد محاولات دخول خاطئة</span>
+            }
+            @if (user.MustChangePassword)
+            {
+                <span>· كلمة المرور مؤقتة</span>
+            }
+        </p>
+
+        @if (message is not null)
+        {
+            <p class="status @(failed ? "status-error" : "status-ok")" role="alert">@message</p>
+        }
+        @if (temporaryPassword is not null)
+        {
+            <TemporaryPassword UserName="@user.UserName" Password="@temporaryPassword" />
+        }
+
+        <section class="actions">
+            <button type="button" class="button" disabled="@Disabled"
+                    @onclick="() => RunAsync(new SetUserActiveCommand(Id, !user.IsActive))">
+                @(user.IsActive ? "إيقاف الحساب" : "تفعيل الحساب")
+            </button>
+            @if (user.IsLockedOut)
+            {
+                <button type="button" class="button" disabled="@Disabled"
+                        @onclick="() => RunAsync(new UnlockUserCommand(Id))">فتح القفل</button>
+            }
+            <button type="button" class="button" disabled="@Disabled" @onclick="ResetAsync">
+                كلمة مرور مؤقتة جديدة
+            </button>
+        </section>
+
+        @if (isGeneralManager)
+        {
+            <section class="form">
+                <h2>الدور</h2>
+                <select @bind="role" aria-label="الدور">
+                    @foreach (var option in Roles.All)
+                    {
+                        <option value="@option.Name">@option.Label</option>
+                    }
+                </select>
+                <button type="button" class="button" disabled="@Disabled"
+                        @onclick="() => RunAsync(new SetUserRoleCommand(Id, role))">حفظ الدور</button>
+            </section>
+        }
+
+        <section class="form">
+            <h2>الصلاحيات</h2>
+            @foreach (var permission in user.Permissions)
+            {
+                <label for="@permission.Name">@permission.Label</label>
+                @if (CanEditPermissions)
+                {
+                    <select id="@permission.Name" @bind="choices[permission.Name]">
+                        <option value="">حسب الدور (@(permission.RoleDefault ? "مسموح" : "غير مسموح"))</option>
+                        <option value="allow">مسموح</option>
+                        <option value="deny">غير مسموح</option>
+                    </select>
+                }
+                else
+                {
+                    <span id="@permission.Name">@(permission.Effective ? "مسموح" : "غير مسموح")</span>
+                }
+            }
+            @if (CanEditPermissions)
+            {
+                <button type="button" class="button" disabled="@Disabled" @onclick="SavePermissionsAsync">
+                    حفظ الصلاحيات
+                </button>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private readonly Dictionary<string, string> choices = [];
+    private UserDetails? user;
+    private bool isGeneralManager;
+    private string role = "";
+    private string? temporaryPassword;
+    private string? loadError;
+    private string? message;
+    private bool failed;
+    private bool busy;
+
+    [Parameter]
+    public string Id { get; set; } = "";
+
+    private bool Disabled => busy || !RendererInfo.IsInteractive;
+
+    private bool CanEditPermissions => isGeneralManager && user?.Role != Roles.GeneralManager;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        (temporaryPassword, message, user) = (null, null, null);
+
+        var profile = await Sender.Send(new GetMyProfileQuery());
+        isGeneralManager = profile.IsSuccess && profile.Value.IsGeneralManager;
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Sender.Send(new GetUserQuery(Id));
+        loadError = result.IsSuccess ? null : result.Error.Message;
+        user = result.IsSuccess ? result.Value : null;
+        if (user is null)
+        {
+            return;
+        }
+
+        role = user.Role;
+        foreach (var permission in user.Permissions)
+        {
+            choices[permission.Name] = permission.Override switch { true => "allow", false => "deny", null => "" };
+        }
+    }
+
+    private Task SavePermissionsAsync() => RunAsync(new SetUserPermissionsCommand(
+        Id, choices.Where(choice => choice.Value != "").ToDictionary(c => c.Key, c => c.Value == "allow")));
+
+    private async Task RunAsync(ICommand command)
+    {
+        busy = true;
+        temporaryPassword = null;
+        Show(await Sender.Send(command));
+        await LoadAsync();
+        busy = false;
+    }
+
+    private async Task ResetAsync()
+    {
+        busy = true;
+        var result = await Sender.Send(new ResetUserPasswordCommand(Id));
+        temporaryPassword = result.IsSuccess ? result.Value : null;
+        Show(result);
+        await LoadAsync();
+        busy = false;
+    }
+
+    private void Show(Result result)
+    {
+        failed = result.IsFailure;
+        message = result.IsFailure ? result.Error.Message : "تم الحفظ.";
+    }
+}
