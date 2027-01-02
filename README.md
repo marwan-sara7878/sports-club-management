@@ -13,7 +13,7 @@ Internal system for Ain Misr Academy (أكاديمية عين مصر), used by c
 4. Extra scope, built only after the client approves it and its price
 
 ## Run it locally
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker Desktop, or your own PostgreSQL.
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and Docker Desktop, or your own PostgreSQL.
 
 1. Copy `.env.example` to `.env` and set a password. Git ignores `.env`.
 2. Start the database:

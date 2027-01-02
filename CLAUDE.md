@@ -5,7 +5,7 @@ Sports club management system for Ain Misr Academy. Two developers, Sara and Mar
 Read `docs/client-requirements.md` before working on a feature. Section 13 has the client's decisions, section 14 what is still open.
 
 ## Stack
-- ASP.NET Core with Blazor (C# for backend and frontend), on .NET 10 (LTS)
+- ASP.NET Core with Blazor (C# for backend and frontend), on .NET 11 (STS, supported until 14 November 2028)
 - PostgreSQL with EF Core migrations
 - xUnit for tests
 
